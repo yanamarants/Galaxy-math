@@ -1,0 +1,131 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>גלקסיית הכפל</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff7e7;background:radial-gradient(ellipse at 82% 24%,#392658,transparent 42%),#161634;font-family:Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff55 1px,transparent 1.5px),radial-gradient(#ffce8c70 1px,transparent 2px);background-size:77px 71px,151px 127px;background-position:10px 20px,42px 16px}
+main{position:relative;max-width:960px;margin:auto;padding:26px 20px}header,footer,.stats{display:flex;justify-content:space-between;align-items:center;gap:12px}header{padding:0 0 16px;border-bottom:1px solid #ffffff30}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}.small{border:1px solid #71688b;background:#292541;border-radius:30px;padding:9px 16px}.logo{font:900 18px monospace;letter-spacing:2px;color:#ffd078}h1{font-size:clamp(44px,7vw,76px);letter-spacing:-3px;margin:24px 0 4px;color:#ffdb91}p{line-height:1.55;margin:6px 0 20px}.deck{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:start}.panel{background:#242044;border:1px solid #514968;border-radius:24px;padding:20px;box-shadow:0 8px 0 #100f25}.stats{margin-bottom:15px;font-weight:bold}@keyframes float{50%{transform:translateY(-5px) rotate(3deg)}}
+.scene{height:110px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#45406d,transparent 70%)}.planet{width:82px;height:74px;background:linear-gradient(155deg,#ffc67f 24%,#ff9369 25% 43%,#ffae77 44% 63%,#eb776e 64%);border-radius:50%;position:relative;animation:float 3s infinite ease-in-out}.planet:before{content:"";position:absolute;inset:29px -22px 12px;border:6px solid #ffe0a0;border-top-color:transparent;border-radius:50%;transform:rotate(-18deg)}.planet:after{content:"• ᴗ •";position:absolute;top:20px;left:25px;color:#45253e;font-weight:bold}.side{text-align:center}.side h2{margin:10px 0;font-size:26px}.side p{min-height:48px}.formula{direction:ltr;font:bold 36px monospace;color:#ffdb91;margin:10px}form input{width:90px;border-radius:12px;border:2px solid #a99abd;padding:10px;text-align:center;font-size:22px}.go{background:#ffd187;color:#31223e;border:0;border-radius:12px;font-weight:bold;padding:13px 20px}.metrics{margin-top:18px;padding-top:14px;border-top:1px solid #514968;color:#d3cbe2}footer{margin-top:18px;color:#c7bed4}footer small{direction:ltr}.spark{position:fixed;top:-5%;animation:fall 1.8s ease-in forwards;pointer-events:none;z-index:3}@keyframes fall{to{transform:translateY(110vh) rotate(400deg)}}@media(max-width:640px){main{padding:14px}.deck{grid-template-columns:1fr;gap:12px}.panel{padding:14px}.scene{height:62px}.planet{scale:.65}.side p{min-height:0}.side{scroll-margin:10px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}.spark{display:none}}
+#sky{border-radius:18px;background:radial-gradient(ellipse at 60% 30%,#3a3159,#191930);border:1px solid #554c69}#map{display:block;width:100%}.star{fill:#77718d}.lit{fill:#ffdf8b;filter:drop-shadow(0 0 5px #ffad58)}.fresh{transform-box:fill-box;transform-origin:center;animation:ignite .5s ease-out}@keyframes ignite{50%{transform:scale(1.55)}}line{stroke:#ffbc72;stroke-width:2.3}.side select{display:block;margin:10px auto 18px;background:#393353;color:#fff;border:1px solid #817396;border-radius:10px;padding:10px;font:inherit}.metrics{text-align:center} @media(max-width:640px){#map{max-height:190px}.side{order:-1}} </style></head><body><main><header><b class="logo" dir="ltr">✦ ORBIT</b><button id="music" class="small" aria-pressed="false">♫ מוזיקה כבויה</button></header>
+<h1>גלקסיית הכפל</h1><p>כל תרגיל מדליק כוכב. פתרו עשרה תרגילי כפל וגלו איזו צורה מסתתרת בשמיים!</p>
+<div class="deck"><section class="panel"><div class="stats"><b>מפת הכוכבים</b><span id="count"></span></div><div id="sky" aria-hidden="true"><svg viewBox="0 0 360 260" preserveAspectRatio="xMidYMid meet" id="map"></svg></div><div class="metrics" id="metrics"></div></section>
+<section class="side panel"><div class="scene" aria-hidden="true"><div class="planet"></div></div><h2 id="title"></h2><p id="feedback" role="status"></p>
+<div id="levels"><label for="level">בחרו את הכפולות לתרגול</label><select id="level"><option value="launch">שיגור ראשון · 1–5</option><option value="orbit">מסלול מתקדם · 6–10</option><option selected value="galaxy">כל הגלקסיה · 1–10</option></select></div>
+<form id="quiz" hidden><div class="formula" id="formula"></div><input id="value" aria-label="התשובה שלכם" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" required autocomplete="off"> <button class="go">שיגור!</button></form><button class="go" id="advance">יוצאים לחלל!</button>
+</section></div><footer><span>תרגול לוח הכפל עד 10</span><small>ORBIT / MULTIPLY</small></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+let state, audio, timer, beat=0;
+function tone(hz,length=.2){
+ if(!audio||!timer)return;
+ const osc=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime;
+ osc.type='sine';osc.frequency.value=hz;g.gain.setValueAtTime(.0001,t);
+ g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+length);
+ osc.connect(g);g.connect(audio.destination);osc.start();osc.stop(t+length+.02);
+}
+el('music').onclick=async()=>{
+ if(timer){clearInterval(timer);timer=null;await audio.suspend()}
+ else{audio=audio||new (window.AudioContext || window.webkitAudioContext)();await audio.resume();
+ const tune=[261.63,329.63,392,523.25,440,392,329.63,293.66];
+ const play=()=>tone(tune[beat++%tune.length],.36);
+ timer=setInterval(play,440);play()}
+ el('music').textContent=timer?'♫ מוזיקה פועלת':'♫ מוזיקה כבויה';
+ el('music').setAttribute('aria-pressed',String(Boolean(timer)));
+};
+function confetti(){
+ for(let i=0;i<30;i++){const s=document.createElement('i');s.className='spark';s.textContent='✦';
+ s.style.left=Math.random()*100+'%';s.style.color=['#ffba7b','#7de4ce','#ddb5ff'][i%3];
+ s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),2400)}
+}
+function draw(old){
+ const phase=state.phase, choosing=phase==='ready'||phase==='complete';
+ el('title').textContent={ready:'מוכנים להמריא?',asking:'כוכב '+(state.stars+1)+' מתוך 10',lit:'עוד כוכב נדלק!',complete:'גיליתם חללית!'}[phase];
+ el('feedback').textContent=state.feedback;
+ el('count').textContent=state.stars+' / 10';
+ el('levels').hidden=!choosing;el('quiz').hidden=phase!=='asking';
+ el('advance').hidden=phase==='asking';
+ el('advance').textContent=({ready:'יוצאים לחלל!',lit:'לכוכב הבא ←',complete:'לעוד משימה ↻'})[phase]||'';
+ if(state.question)el('formula').textContent=state.question.join(' × ')+' = ?';
+ el('metrics').textContent='★ נקודות '+state.score+'　·　 רצף '+state.streak+'　·　 שיא '+state.best;
+ const points=[[278,34],[248,100],[205,143],[210,185],[166,173],[129,201],[152,157],[111,140],[157,127],[200,77]];
+ const map=el('map');map.replaceChildren();
+ function shape(tag,attrs){const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);map.append(node)}
+ for(let i=0;i<32;i++)shape('circle',{cx:(17+i*79)%359,cy:(13+i*59)%259,r:i%3===0?1.4:.9,fill:'#807996'});
+ for(let i=1;i<=state.stars;i++){if(i===state.stars&&i<10)break;const [x,y]=points[i-1], [u,v]=points[i%10];shape('line',{x1:x,y1:y,x2:u,y2:v})}
+ points.forEach(([x,y],i)=>{shape('g',{transform:'translate('+x+' '+y+')'});const g=map.lastChild;shape('path',{d:'M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5 Z',class:i<state.stars?'lit '+(old&&old.stars<i+1?'fresh':''):'star'});g.append(map.lastChild)});
+ if(phase==='asking'){el('value').value='';el('value').focus()}
+ else if(old)el('advance').focus();
+ if(old&&state.stars>old.stars)tone(440+state.stars*30,.4);
+ if(phase==='complete'&&old?.phase!=='complete')confetti();
+}
+// Browser version of the original Python Game class (galaxy_math.py).
+// No server or external libraries are needed.
+const LEVELS = {
+ launch: [1,2,3,4,5],
+ orbit: [6,7,8,9,10],
+ galaxy: [1,2,3,4,5,6,7,8,9,10]
+};
+const STAR_COUNT = 10;
+const sameQuestion = (a,b) => a && b && a[0]===b[0] && a[1]===b[1];
+class Game {
+ constructor(){
+  this.review=[]; this.level='galaxy'; this.best=0; this.phase='ready';
+  this.question=null; this.stars=0; this.score=0; this.streak=0; this.attempts=0;
+  this.feedback='בחרו מסלול וצאו למשימה.';
+ }
+ start(level){
+  if(!Object.hasOwn(LEVELS,level))return;
+  this.level=level; this.stars=0; this.score=0; this.streak=0; this.question=null;
+  this.deck=LEVELS[level].flatMap(a=>Array.from({length:10},(_,i)=>[a,i+1]));
+  // Fisher-Yates shuffle.
+  for(let i=this.deck.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1)); [this.deck[i],this.deck[j]]=[this.deck[j],this.deck[i]];
+  }
+  this.nextQuestion();
+ }
+ nextQuestion(){
+  const eligible=this.review.filter(q=>LEVELS[this.level].includes(q[0])&&!sameQuestion(q,this.question));
+  if(eligible.length && this.stars%3===2){this.question=eligible[0]}
+  else{
+   const i=this.deck.findIndex(q=>!sameQuestion(q,this.question));
+   this.question=this.deck.splice(i,1)[0];
+  }
+  this.attempts=0; this.phase='asking';
+  this.feedback='כמה זה? הקלידו את התשובה ושגרו.';
+ }
+ answer(value){
+  if(this.phase!=='asking'||!Number.isInteger(value))return;
+  const [a,b]=this.question;
+  if(value!==a*b){
+   this.attempts++; this.streak=0;
+   if(!this.review.some(q=>sameQuestion(q,this.question)))this.review.push(this.question);
+   this.feedback=this.attempts===1
+    ? `רמז: חשבו על ${a-1} קבוצות של ${b}, והוסיפו עוד ${b}.`
+    : `ביחד זה ${a*b}. הקלידו את התוצאה כדי להדליק את הכוכב.`;
+   return;
+  }
+  if(this.attempts===0){
+   this.streak++;this.review=this.review.filter(q=>!sameQuestion(q,this.question));
+  }
+  this.score+=this.attempts?5:10+2*(this.streak-1);
+  this.stars++;
+  this.phase=this.stars===STAR_COUNT?'complete':'lit';
+  this.feedback=`נכון! ${a} כפול ${b} שווה ${a*b}.`;
+  if(this.phase==='complete')this.best=Math.max(this.best,this.score);
+ }
+ snapshot(){
+  const {level,phase,question,stars,score,streak,best,feedback}=this;
+  return {level,phase,question,stars,score,streak,best,feedback};
+ }
+}
+const game=new Game();
+function act(action,data={}){
+ const old=state;
+ if(action==='start'&&(game.phase==='ready'||game.phase==='complete'))game.start(data.level);
+ else if(action==='answer')game.answer(data.value);
+ else if(action==='next'&&game.phase==='lit')game.nextQuestion();
+ state=game.snapshot();
+ draw(old);
+}
+el('quiz').onsubmit=e=>{e.preventDefault();act('answer',{value:Number(el('value').value)})};
+el('advance').onclick=()=>state.phase==='lit'?act('next'):act('start',{level:el('level').value});act('state');
+</script></body></html>
